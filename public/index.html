@@ -33,6 +33,19 @@
           <label><input type="checkbox" value="gemini" /> Gemini</label>
         </fieldset>
 
+        <fieldset>
+          <legend>Model API Keys (Optional)</legend>
+          <p class="fieldset-note">
+            Enter provider keys here to run without environment variables. Keys are sent only with this request.
+          </p>
+          <label for="openaiApiKey">OpenAI API Key</label>
+          <input id="openaiApiKey" type="password" autocomplete="off" placeholder="sk-..." />
+          <label for="anthropicApiKey">Anthropic API Key</label>
+          <input id="anthropicApiKey" type="password" autocomplete="off" placeholder="sk-ant-..." />
+          <label for="geminiApiKey">Gemini API Key</label>
+          <input id="geminiApiKey" type="password" autocomplete="off" placeholder="AIza..." />
+        </fieldset>
+
         <label for="apiKeys">Optional API Keys JSON (for HTTP fallback nodes)</label>
         <textarea id="apiKeys" rows="4" placeholder='Example: {"GOHIGHLEVEL_API_KEY":"your_private_integration_token"}'></textarea>
 

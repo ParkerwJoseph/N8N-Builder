@@ -101,6 +101,18 @@ textarea {
   background: #ffffffc7;
 }
 
+input[type="text"],
+input[type="password"] {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.86rem;
+  background: #ffffffc7;
+  margin: 6px 0 10px;
+}
+
 fieldset {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -109,6 +121,13 @@ fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
+}
+
+.fieldset-note {
+  width: 100%;
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  color: var(--ink-1);
 }
 
 .toggle {

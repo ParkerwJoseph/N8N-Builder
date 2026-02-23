@@ -1,10 +1,9 @@
 import { workflowPlanSchema } from "../schema.js";
 import type { ProviderOutput, WorkflowPlan, ModelProvider } from "../types.js";
-import { extractJsonObject } from "../utils/json.js";
+import { parseJsonObject } from "../utils/json.js";
 
 export function parseProviderPlan(provider: ModelProvider, rawText: string): ProviderOutput {
-  const json = extractJsonObject(rawText);
-  const parsed = workflowPlanSchema.parse(JSON.parse(json));
+  const parsed = workflowPlanSchema.parse(parseJsonObject(rawText));
 
   const normalized: WorkflowPlan = {
     workflowName: parsed.workflowName,

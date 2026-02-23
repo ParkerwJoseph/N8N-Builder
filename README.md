@@ -7,6 +7,9 @@ The app takes a natural-language automation request and returns importable n8n J
 ## Features
 
 - Multi-model generation: OpenAI, Anthropic, Gemini, or ensemble mode.
+- Per-request model API keys from the UI or API (no `.env` required if keys are provided at runtime).
+- Automatic malformed-JSON recovery: local parser repair + same-model JSON-fix retry before provider failure.
+- Automatic model failover: if selected provider(s) fail, remaining configured providers are tried automatically.
 - n8n-native connector mapping for common apps and internal logic nodes.
 - Strict endpoint verification for unsupported apps (fail-closed by default).
 - Official-docs HTTP fallback templates (currently includes GoHighLevel contact creation).
@@ -85,6 +88,11 @@ git push -u origin main
   "selectedProviders": ["openai", "anthropic", "gemini"],
   "strictNativeConnectors": false,
   "requireVerifiedEndpoints": true,
+  "providerApiKeys": {
+    "openai": "sk-...",
+    "anthropic": "sk-ant-...",
+    "gemini": "AIza..."
+  },
   "apiKeys": {
     "GOHIGHLEVEL_API_KEY": "your_private_integration_token"
   }

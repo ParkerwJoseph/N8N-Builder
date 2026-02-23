@@ -1,5 +1,8 @@
 const goalInput = document.getElementById("goal");
 const apiKeysInput = document.getElementById("apiKeys");
+const openaiApiKeyInput = document.getElementById("openaiApiKey");
+const anthropicApiKeyInput = document.getElementById("anthropicApiKey");
+const geminiApiKeyInput = document.getElementById("geminiApiKey");
 const generateButton = document.getElementById("generateButton");
 const outputEl = document.getElementById("jsonOutput");
 const metaEl = document.getElementById("meta");
@@ -18,6 +21,25 @@ function getSelectedProviders() {
 function setBusy(isBusy) {
   generateButton.disabled = isBusy;
   generateButton.textContent = isBusy ? "Generating..." : "Generate Workflow JSON";
+}
+
+function getProviderApiKeys() {
+  const providerApiKeys = {};
+  const openaiKey = openaiApiKeyInput.value.trim();
+  const anthropicKey = anthropicApiKeyInput.value.trim();
+  const geminiKey = geminiApiKeyInput.value.trim();
+
+  if (openaiKey) {
+    providerApiKeys.openai = openaiKey;
+  }
+  if (anthropicKey) {
+    providerApiKeys.anthropic = anthropicKey;
+  }
+  if (geminiKey) {
+    providerApiKeys.gemini = geminiKey;
+  }
+
+  return providerApiKeys;
 }
 
 function formatMeta(data) {
@@ -42,6 +64,7 @@ function formatMeta(data) {
 generateButton.addEventListener("click", async () => {
   const goal = goalInput.value.trim();
   const selectedProviders = getSelectedProviders();
+  const providerApiKeys = getProviderApiKeys();
   const apiKeysRaw = apiKeysInput.value.trim();
 
   if (goal.length < 10) {
@@ -83,6 +106,7 @@ generateButton.addEventListener("click", async () => {
         selectedProviders,
         strictNativeConnectors: strictNativeEl.checked,
         requireVerifiedEndpoints: requireVerifiedEndpointsEl.checked,
+        providerApiKeys,
         apiKeys
       })
     });

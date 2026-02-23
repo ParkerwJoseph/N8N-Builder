@@ -12,14 +12,35 @@ export const config = {
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.5-pro"
 };
 
-export function assertProviderKey(provider: "openai" | "anthropic" | "gemini"): void {
-  if (provider === "openai" && !config.openaiApiKey) {
-    throw new Error("OPENAI_API_KEY is missing");
+export function resolveProviderApiKey(
+  provider: "openai" | "anthropic" | "gemini",
+  runtimeApiKey?: string
+): string {
+  if (runtimeApiKey?.trim()) {
+    return runtimeApiKey.trim();
   }
-  if (provider === "anthropic" && !config.anthropicApiKey) {
-    throw new Error("ANTHROPIC_API_KEY is missing");
+  if (provider === "openai") {
+    return config.openaiApiKey;
   }
-  if (provider === "gemini" && !config.geminiApiKey) {
-    throw new Error("GEMINI_API_KEY is missing");
+  if (provider === "anthropic") {
+    return config.anthropicApiKey;
   }
+  return config.geminiApiKey;
+}
+
+export function assertProviderKey(provider: "openai" | "anthropic" | "gemini", apiKey: string): void {
+  if (apiKey) {
+    return;
+  }
+
+  if (provider === "openai") {
+    throw new Error("OpenAI API key is missing. Provide OPENAI_API_KEY in .env or send providerApiKeys.openai in the request.");
+  }
+  if (provider === "anthropic") {
+    throw new Error(
+      "Anthropic API key is missing. Provide ANTHROPIC_API_KEY in .env or send providerApiKeys.anthropic in the request."
+    );
+  }
+
+  throw new Error("Gemini API key is missing. Provide GEMINI_API_KEY in .env or send providerApiKeys.gemini in the request.");
 }

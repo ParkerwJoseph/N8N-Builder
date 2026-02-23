@@ -37,3 +37,18 @@ Rules:
 export function buildPlannerUserPrompt(goal: string): string {
   return `Design a production-grade n8n automation for this request:\n${goal}\n\nReturn JSON only.`;
 }
+
+export const plannerJsonRepairSystemPrompt = `You repair malformed JSON produced by an automation planner.
+Return only a valid JSON object with no markdown and no commentary.
+Do not change the original workflow intent, only fix JSON correctness and schema alignment.
+Expected top-level keys:
+- workflowName (string)
+- summary (string)
+- triggerDescription (string)
+- steps (array)
+- errorStrategy (string)
+Each step should include: id, title, purpose, connector, params.`;
+
+export function buildJsonRepairUserPrompt(brokenJsonLikeText: string): string {
+  return `Fix this malformed JSON and return only valid JSON:\n\n${brokenJsonLikeText}`;
+}

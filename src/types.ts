@@ -8,6 +8,7 @@ export interface GenerateRequest {
   selectedProviders: ModelProvider[];
   strictNativeConnectors?: boolean;
   requireVerifiedEndpoints?: boolean;
+  providerApiKeys?: Partial<Record<ModelProvider, string>>;
   apiKeys?: Record<string, string>;
 }
 

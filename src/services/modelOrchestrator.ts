@@ -1,6 +1,6 @@
 import { ZodError } from "zod";
 import { getProvider } from "../providers/index.js";
-import type { GenerateRequest, GenerationResult, ProviderOutput, WorkflowPlan } from "../types.js";
+import type { GenerateRequest, GenerationResult, ModelProvider, ProviderOutput, WorkflowPlan } from "../types.js";
 import { resolveConnector } from "./connectorResolver.js";
 import { compileToN8n } from "./workflowCompiler.js";
 import { parseProviderPlan } from "./workflowPlanner.js";
@@ -11,6 +11,8 @@ interface ScoredPlan {
   output: ProviderOutput;
 }
 
+const ALL_PROVIDERS: ModelProvider[] = ["openai", "anthropic", "gemini"];
+
 function summarizeZodError(error: ZodError): string {
   const issues = error.issues.slice(0, 6).map((issue) => {
     const path = issue.path.length > 0 ? issue.path.join(".") : "root";
@@ -19,6 +21,16 @@ function summarizeZodError(error: ZodError): string {
 
   const suffix = error.issues.length > 6 ? ` (+${error.issues.length - 6} more)` : "";
   return issues.join(" | ") + suffix;
+}
+
+function summarizeError(error: unknown): string {
+  if (error instanceof ZodError) {
+    return `schema parse failed - ${summarizeZodError(error)}`;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return "unknown error";
 }
 
 function scorePlan(plan: WorkflowPlan): number {
@@ -55,33 +67,76 @@ export async function generateWorkflow(request: GenerateRequest): Promise<Genera
     throw new Error("At least one model provider must be selected");
   }
 
-  const providers = request.selectedProviders.map((providerName) => ({
-    providerName,
-    adapter: getProvider(providerName)
-  }));
-
   const providerOutputs: ProviderOutput[] = [];
   const parseErrors: string[] = [];
+  const recoveryNotices: string[] = [];
+  const attemptedProviders = new Set<ModelProvider>();
 
-  await Promise.all(
-    providers.map(async ({ providerName, adapter }) => {
-      try {
-        const raw = await adapter.generatePlan(request.goal);
-        const parsed = parseProviderPlan(providerName, raw);
-        providerOutputs.push(parsed);
-      } catch (error) {
-        if (error instanceof ZodError) {
-          parseErrors.push(`${providerName}: schema parse failed - ${summarizeZodError(error)}`);
+  const runProviderBatch = async (providerNames: ModelProvider[], source: "selected" | "fallback"): Promise<void> => {
+    await Promise.all(
+      providerNames.map(async (providerName) => {
+        if (attemptedProviders.has(providerName)) {
           return;
         }
-        if (error instanceof Error) {
-          parseErrors.push(`${providerName}: ${error.message}`);
+        attemptedProviders.add(providerName);
+
+        let adapter;
+        try {
+          adapter = getProvider(providerName, request.providerApiKeys?.[providerName]);
+        } catch (providerInitError) {
+          parseErrors.push(`${providerName}: ${summarizeError(providerInitError)}`);
           return;
         }
-        parseErrors.push(`${providerName}: unknown generation error`);
-      }
-    })
-  );
+
+        try {
+          const raw = await adapter.generatePlan(request.goal);
+
+          try {
+            const parsed = parseProviderPlan(providerName, raw);
+            providerOutputs.push(parsed);
+            if (source === "fallback") {
+              recoveryNotices.push(`${providerName}: used as automatic fallback provider after selected models failed.`);
+            }
+            return;
+          } catch (parseError) {
+            if (adapter.repairPlanJson) {
+              try {
+                const repairedRaw = await adapter.repairPlanJson(raw);
+                const repaired = parseProviderPlan(providerName, repairedRaw);
+                providerOutputs.push(repaired);
+                recoveryNotices.push(`${providerName}: auto-repaired malformed planner output and continued.`);
+                if (source === "fallback") {
+                  recoveryNotices.push(
+                    `${providerName}: used as automatic fallback provider after selected models failed.`
+                  );
+                }
+                return;
+              } catch (repairError) {
+                const firstMessage = summarizeError(parseError);
+                const repairMessage = summarizeError(repairError);
+                parseErrors.push(`${providerName}: parse failed (${firstMessage}); repair failed (${repairMessage})`);
+                return;
+              }
+            }
+
+            parseErrors.push(`${providerName}: ${summarizeError(parseError)}`);
+            return;
+          }
+        } catch (error) {
+          parseErrors.push(`${providerName}: ${summarizeError(error)}`);
+        }
+      })
+    );
+  };
+
+  await runProviderBatch(request.selectedProviders, "selected");
+
+  if (providerOutputs.length === 0) {
+    const fallbackProviders = ALL_PROVIDERS.filter((provider) => !request.selectedProviders.includes(provider));
+    if (fallbackProviders.length > 0) {
+      await runProviderBatch(fallbackProviders, "fallback");
+    }
+  }
 
   if (providerOutputs.length === 0) {
     throw new Error(`All model calls failed. ${parseErrors.join(" | ")}`);
@@ -120,6 +175,9 @@ export async function generateWorkflow(request: GenerateRequest): Promise<Genera
     warnings.push(
       `Ensemble mode ran ${providerOutputs.length} models and selected '${winner.provider}' based on connector compatibility scoring.`
     );
+  }
+  if (recoveryNotices.length > 0) {
+    warnings.push(...recoveryNotices);
   }
   if (parseErrors.length > 0) {
     warnings.push(...parseErrors.map((entry) => `Non-fatal provider issue: ${entry}`));

@@ -20,6 +20,14 @@ const requestSchema = z.object({
     .transform((providers) => [...new Set(providers)] as ModelProvider[]),
   strictNativeConnectors: z.boolean().optional().default(false),
   requireVerifiedEndpoints: z.boolean().optional().default(true),
+  providerApiKeys: z
+    .object({
+      openai: z.string().min(1).optional(),
+      anthropic: z.string().min(1).optional(),
+      gemini: z.string().min(1).optional()
+    })
+    .optional()
+    .default({}),
   apiKeys: z.record(z.string(), z.string()).optional().default({})
 });
 
